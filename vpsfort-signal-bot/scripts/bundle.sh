@@ -22,6 +22,9 @@
 # (The same script in every crate.)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# cargo builds into the workspace's target/ at the repository's root (or $CARGO_TARGET_DIR);
+# what this script makes goes to this crate's own target/
+CARGO_OUT=$(cargo metadata --format-version 1 --no-deps | sed -E 's/.*"target_directory":"([^"]*)".*/\1/')
 
 TARGET=x86_64-unknown-linux-musl
 NAME=$(sed -n 's/^name = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
@@ -41,7 +44,7 @@ case $#:${1:-} in
         exit 0 ;;
     *) echo "usage: $0 [--target TRIPLE | --check-tag TAG]" >&2; exit 2 ;;
 esac
-BIN=target/$TARGET/release/$NAME
+BIN=$CARGO_OUT/$TARGET/release/$NAME
 # Always asked: a binary built before the last commit (or edit) would go out under this
 # commit's name. Nothing to do when ci.sh just built it.
 cargo build --release --quiet --target "$TARGET"

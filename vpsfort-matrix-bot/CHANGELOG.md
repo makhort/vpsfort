@@ -3,6 +3,13 @@
 Each release's section is what its GitHub Release shows; the format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.3.5 - 2026-11-29
+
+curve25519-dalek 5.1.0, and the crates as one workspace.
+
+- curve25519-dalek 5.1.0 (through vodozemac), for RUSTSEC-2026-0620: a scalar multiplication bug in 5.0.0's AVX-512 backend, which a CPU with AVX-512 IFMA would have run.
+- Built in one Cargo workspace with the other vpsfort crates (one `Cargo.lock` and `target/` at the repository's root), so the dependencies they share are resolved and built once; nothing else the bot does changes.
+
 ## 0.3.4 - 2026-11-26
 
 Dependency updates, url 2.5.9 for RUSTSEC-2026-0592.

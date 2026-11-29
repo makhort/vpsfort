@@ -1,0 +1,21 @@
+# cargo audit reads this at the root (each crate's scripts/ci.sh runs it here): the workspace
+# has one Cargo.lock, so one audit covers every crate's dependencies.
+[advisories]
+# RUSTSEC-2023-0071 (rsa, "Marvin"): timing side channels in RSA private-key operations
+# (decryption, signing). rsa comes in through rpgp, which only the bots and their shared
+# library (vpsfort-botlib) use: they encrypt to the admins' public keys (src/seal.rs) and hold
+# no RSA private key; the mail bot signs, if at all, with its own Ed25519 key. No fixed rsa
+# version exists. Look again when rpgp moves to rsa 0.10 or the advisory changes.
+# RUSTSEC-2026-0387 (crypto-bigint 0.5, through rpgp 0.21's elliptic-curve 0.13): timing
+# variability in arithmetic meant to be constant-time, used for the NIST and secp256k1 curves
+# and X448. The bots hold no such private key: an ECDH recipient on such a curve only meets it
+# with the one-time key of a single message (RSA goes through num-bigint, Curve25519 through
+# x25519-dalek, the mail bot's own key is Ed25519). No rpgp release uses crypto-bigint 0.7 yet:
+# look again when one does (or if a bot's SIGNING_KEY is ever an ECDSA key).
+# vpsfort and vpsfort-web don't use rpgp.
+# RUSTSEC-2026-0620 (curve25519-dalek, a scalar multiplication bug in the AVX-512 backend):
+# 5.x is fixed (5.1.0); 4.1.3, which ed25519-dalek 2 and x25519-dalek 2 use everywhere, has no
+# fixed 4.x release, but builds that backend only under a nightly compiler (its build script
+# sets cfg(nightly); src/backend/mod.rs), and every release is built with stable. Look again
+# when ed25519-dalek and x25519-dalek move to curve25519-dalek 5, or if a build moves to nightly.
+ignore = ["RUSTSEC-2023-0071", "RUSTSEC-2026-0387", "RUSTSEC-2026-0620"]

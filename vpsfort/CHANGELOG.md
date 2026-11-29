@@ -3,6 +3,15 @@
 Each release's section is what its GitHub Release shows; the format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.8.4 - 2026-11-29
+
+What a second week on a honeypot node showed, and the crates as one workspace.
+
+- A honeypot's VNC prompt asks for the password, as a VNC server does: after the client's version line, VNC authentication offered as the only security type and a challenge of 16 new random bytes. The client's 16-byte answer is the challenge DES-encrypted with the password (at most 8 characters), and the evidence shows both in hex, for the password to be tried against a list offline: `answered the vnc banner with "RFB 003.003" and a password: the answer … to the challenge …`. Nothing more is sent. In a week, 96 of 107 VNC clients had stopped after the version line.
+- An Oracle TNS connect whose connect string follows in a second packet of the same read is named: the header's length is the first packet's, which the rule took for the whole.
+- A DVR's DVRIP message (XMEye and others, port 34567) is named, a login apart, and shown by its JSON rather than its 20-byte header.
+- Built in one Cargo workspace with the other vpsfort crates: one `Cargo.lock` and `target/` at the repository's root, so their shared dependencies are resolved and built once. `cargo audit` runs there, with one allow list (`.cargo/audit.toml`), which adds RUSTSEC-2026-0620: curve25519-dalek 4.1.3's AVX-512 backend is built only by a nightly compiler, and releases are built with stable.
+
 ## 0.8.3 - 2026-11-26
 
 Dependency updates.

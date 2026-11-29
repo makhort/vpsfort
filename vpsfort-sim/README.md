@@ -30,8 +30,8 @@ real; the bans, offenders, alerts, countries and abuse reports are the log's.
 
 ```bash
 cargo build --release
-./target/release/vpsfort-sim --init            # writes vpsfort-sim.toml: an example to edit
-./target/release/vpsfort-sim vpsfort-sim.toml
+../target/release/vpsfort-sim --init            # writes vpsfort-sim.toml: an example to edit
+../target/release/vpsfort-sim vpsfort-sim.toml
 ```
 
 The first run makes what the console needs and says so: the web key, the admin's password

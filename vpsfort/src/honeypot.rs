@@ -302,6 +302,9 @@ pub struct Hit {
     pub sent: Vec<u8>,
     /// The prompts the port showed, if any.
     pub prompts: Option<Prompts>,
+    /// The challenge a VNC client was sent for its password ([`vnc_auth`]), when it answered:
+    /// with its answer in `sent`, the password can be tried against a list offline.
+    pub challenge: Option<[u8; 16]>,
 }
 
 /// A source is reported once a minute per port, however often it connects.
@@ -476,8 +479,9 @@ fn read_mysql_answer(s: &mut TcpStream, deadline: Instant, capture: usize, out: 
 
 /// Shows the prompts, one by one, reading the reply to each; returns the replies. The same
 /// lines go out whatever the client sends ([`Prompts::reply_to`] has the exceptions), within
-/// [`PROMPT_WAIT`] and `capture` bytes in all.
-fn converse(mut s: TcpStream, capture: usize, prompts: Prompts, banner: &str) -> Vec<u8> {
+/// [`PROMPT_WAIT`] and `capture` bytes in all. For VNC, also the challenge its password was
+/// asked with ([`vnc_auth`]).
+fn converse(mut s: TcpStream, capture: usize, prompts: Prompts, banner: &str) -> (Vec<u8>, Option<[u8; 16]>) {
     let deadline = Instant::now() + PROMPT_WAIT;
     let first = prompts.first_line(banner);
     let (mut out, mut pending) = (Vec::new(), Vec::new());
@@ -489,14 +493,74 @@ fn converse(mut s: TcpStream, capture: usize, prompts: Prompts, banner: &str) ->
         }
         if prompts == Prompts::Mysql {
             read_mysql_answer(&mut s, deadline, capture, &mut out);
-            break;
+            return (out, None);
         }
         if !read_line(&mut s, deadline, capture, &mut out, &mut pending, prompts == Prompts::Telnet) {
-            break;
+            return (out, None);
         }
     }
+    if prompts == Prompts::Vnc {
+        let challenge = vnc_auth(&mut s, deadline, capture, &mut out, &mut pending);
+        return (out, challenge);
+    }
     // what came after the last line asked for (SSH's binary key exchange) isn't kept
-    out
+    (out, None)
+}
+
+/// After a VNC client's version line (in `out`), the step that asks for its password: VNC
+/// authentication offered as the only security type (version 3.3: the server names it; 3.7
+/// and 3.8: a list of one, the client's choice read), then a challenge of 16 new random bytes,
+/// and the client's 16-byte answer read into `out`: the challenge DES-encrypted with the
+/// password (at most 8 characters), which with the challenge can be tried against a list of
+/// passwords offline. Nothing more is sent, so to the client the connection fails there. The
+/// challenge, when an answer came.
+fn vnc_auth(s: &mut TcpStream, deadline: Instant, capture: usize, out: &mut Vec<u8>, pending: &mut Vec<u8>) -> Option<[u8; 16]> {
+    let v33 = match out.as_slice() {
+        // 3.5 is announced by some clients, and spoken as 3.3
+        b"RFB 003.003\n" | b"RFB 003.005\n" => true,
+        [b'R', b'F', b'B', b' ', ..] if out.len() == 12 => false,
+        _ => return None, // not a version: nothing more to say
+    };
+    let send = |s: &mut TcpStream, bytes: &[u8]| {
+        let left = deadline.saturating_duration_since(Instant::now());
+        !left.is_zero() && s.set_write_timeout(Some(left)).is_ok() && s.write_all(bytes).is_ok() && s.flush().is_ok()
+    };
+    let challenge: [u8; 16] = random_bytes();
+    if v33 {
+        if !send(s, &[&[0u8, 0, 0, 2][..], &challenge].concat()) {
+            return None;
+        }
+    } else if !send(s, &[1, 2]) || !read_exact(s, deadline, capture, out, pending, 1) || out.last() != Some(&2) || !send(s, &challenge) {
+        // a list of one type, VNC authentication; the client answers with the type it picks
+        return None;
+    }
+    read_exact(s, deadline, capture, out, pending, 16).then_some(challenge)
+}
+
+/// Appends exactly `n` more bytes from the client to `out` (`pending` first), within the
+/// deadline and the capture; false if they didn't come.
+fn read_exact(s: &mut TcpStream, deadline: Instant, capture: usize, out: &mut Vec<u8>, pending: &mut Vec<u8>, n: usize) -> bool {
+    if out.len() + n > capture {
+        return false;
+    }
+    let take = pending.len().min(n);
+    out.extend(pending.drain(..take));
+    let mut want = n - take;
+    let mut buf = [0u8; 64];
+    while want > 0 {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() || s.set_read_timeout(Some(left)).is_err() {
+            return false;
+        }
+        match s.read(&mut buf[..want.min(64)]) {
+            Ok(0) | Err(_) => return false,
+            Ok(k) => {
+                out.extend_from_slice(&buf[..k]);
+                want -= k;
+            }
+        }
+    }
+    true
 }
 
 /// Bytes as plain ASCII: printable characters as they are, `\r`, `\n`, `\t`, `\"` and `\\`
@@ -520,6 +584,16 @@ fn ascii(bytes: &[u8], max: usize) -> String {
         text.push_str(&piece);
     }
     text
+}
+
+/// Where the JSON of a DVRIP message starts (XMEye and other DVRs, port 34567): after a
+/// 20-byte header of 0xff, the version (0 or 1), two zero bytes, the session and sequence
+/// numbers, the message number (1000: a login) and the length of the JSON that follows.
+fn dvrip(s: &[u8]) -> Option<usize> {
+    let le32 = |i: usize| Some(u32::from_le_bytes([*s.get(i)?, *s.get(i + 1)?, *s.get(i + 2)?, *s.get(i + 3)?]) as usize);
+    let header = s.first() == Some(&0xff) && matches!(s.get(1), Some(0 | 1)) && s.get(2..4) == Some(&[0, 0][..]);
+    let length = le32(16).is_some_and(|l| (2..=MAX_CAPTURE * 4).contains(&l) && l + 20 >= s.len());
+    (header && length && s.get(20) == Some(&b'{')).then_some(20)
 }
 
 /// A Minecraft handshake (what a server list ping opens with): its length and packet 0, the
@@ -630,6 +704,24 @@ fn http_request(sent: &[u8]) -> Option<HttpRequest<'_>> {
     Some(HttpRequest { proto, request, host, agent, rpc: body.and_then(rpc_method), ended: body.is_some() })
 }
 
+/// A hit as its evidence reads: [`describe`], and for a VNC client that answered the password
+/// challenge, the challenge and the answer in hex, for a password list to be tried against.
+pub fn describe_hit(hit: &Hit) -> String {
+    let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
+    if let (Some(Prompts::Vnc), Some(challenge)) = (hit.prompts, hit.challenge) {
+        if let (Some(version), Some(at)) = (hit.sent.get(..11), hit.sent.len().checked_sub(16)) {
+            return format!(
+                "answered the vnc banner with \"{}\" and a password: the answer {} to the challenge {} ({} bytes)",
+                ascii(version, SHOWN_FIELD),
+                hex(&hit.sent[at..]),
+                hex(&challenge),
+                hit.sent.len()
+            );
+        }
+    }
+    describe(&hit.sent, hit.prompts)
+}
+
 /// The captured bytes as one line of plain ASCII (see [`ascii`]), cut to [`SHOWN`]
 /// characters; an HTTP request by its request line, the method its JSON-RPC body calls, its
 /// host and user agent; the replies to
@@ -668,6 +760,10 @@ pub fn describe(sent: &[u8], prompts: Option<Prompts>) -> String {
         return format!("sent {}", r.text(sent.len(), true));
     }
     match protocol(sent) {
+        // its JSON, which says what it is, rather than the header that would fill the line
+        Some(what) if what.starts_with("a DVR") => {
+            format!("sent {what} ({} bytes): \"{}\"", sent.len(), ascii(&sent[dvrip(sent).unwrap_or(0)..], SHOWN))
+        }
         Some(what) => format!("sent {what} ({} bytes): \"{}\"", sent.len(), ascii(sent, SHOWN)),
         None => format!("sent {} bytes: \"{}\"", sent.len(), ascii(sent, SHOWN)),
     }
@@ -764,6 +860,12 @@ fn protocol(s: &[u8]) -> Option<&'static str> {
     } else if at(0) == Some(0x81) && at(1) == Some(0) && at(4) == Some(0x20) && whole(be16(2).map(|l| l + 4)) {
         // port 139's opening before SMB: the header, then the called name's length (always 32)
         "a NetBIOS session request"
+    } else if dvrip(s).is_some() {
+        if le16(14) == Some(1000) {
+            "a DVR login (DVRIP)"
+        } else {
+            "a DVR (DVRIP) message"
+        }
     } else if minecraft_ping(s) {
         "a Minecraft server ping"
     } else if at(0) == Some(3) && at(1) == Some(0) && whole(be16(2)) && at(5) == Some(0xe0) {
@@ -797,7 +899,8 @@ fn protocol(s: &[u8]) -> Option<&'static str> {
         "an LDAP bind request"
     } else if n >= 16 && at(0).is_some_and(|b| b & 0x80 != 0) && s[8..12] == [0, 0, 0, 0] && s[12..16] == [0, 0, 0, 2] {
         "an RPC call (rpcbind or NFS)"
-    } else if at(4) == Some(1) && whole(be16(0)) && has(b"CONNECT_DATA") {
+    } else if at(4) == Some(1) && be16(0).is_some_and(|l| (34..=MAX_CAPTURE * 4).contains(&l)) && has(b"CONNECT_DATA") {
+        // the length is the first packet's: a long connect string follows in a second one
         "an Oracle TNS connect"
     } else if be16(2) == Some(1) && be32(4) == Some(0x1a2b_3c4d) {
         "a PPTP control connection request"
@@ -859,7 +962,7 @@ fn serve(
             // is closed before anything else: nothing is sent, not even a prompt
             if capture == 0 || reading.load(Ordering::Relaxed) >= MAX_READING {
                 drop(s);
-                if !on_hit(Hit { ip, port, sent: vec![], prompts: None }) {
+                if !on_hit(Hit { ip, port, sent: vec![], prompts: None, challenge: None }) {
                     return;
                 }
                 continue;
@@ -868,12 +971,12 @@ fn serve(
             let (on_hit, reading, stop, script) = (Arc::clone(&on_hit), Arc::clone(&reading), Arc::clone(&stop), script.clone());
             thread::spawn(move || {
                 let prompts = script.as_ref().map(|(p, _)| *p);
-                let sent = match &script {
+                let (sent, challenge) = match &script {
                     Some((p, banner)) => converse(s, capture, *p, banner),
-                    None => read_first(s, capture),
+                    None => (read_first(s, capture), None),
                 };
                 reading.fetch_sub(1, Ordering::Relaxed);
-                if !on_hit(Hit { ip, port, sent, prompts }) {
+                if !on_hit(Hit { ip, port, sent, prompts, challenge }) {
                     stop.store(true, Ordering::Relaxed);
                 }
             });
@@ -1012,7 +1115,7 @@ mod tests {
             assert_eq!(s.read(&mut buf).unwrap_or(0), 0);
         }
         let hit = rx.recv_timeout(Duration::from_secs(5)).unwrap();
-        assert_eq!(hit, Hit { ip: "127.0.0.1".parse().unwrap(), port, sent: vec![], prompts: None });
+        assert_eq!(hit, Hit { ip: "127.0.0.1".parse().unwrap(), port, sent: vec![], prompts: None, challenge: None });
         assert!(rx.recv_timeout(Duration::from_millis(300)).is_err(), "repeats within a minute are one hit");
         let taken = start(&[port], 0, &silent(), |_| true, Arc::new(AtomicBool::new(false)));
         assert!(taken[0].contains("cannot listen"), "{taken:?}");
@@ -1594,11 +1697,100 @@ mod tests {
         let n = s.read(&mut buf).unwrap();
         assert_eq!(&buf[..n], b"RFB 003.008\n", "the 12 bytes clients and scanners insist on");
         s.write_all(b"RFB 003.008\n").unwrap();
-        assert_eq!(s.read(&mut buf).unwrap_or(0), 0, "closed after the client's version");
+        let n = s.read(&mut buf).unwrap();
+        assert_eq!(&buf[..n], [1, 2], "VNC authentication, the one security type offered");
+        drop(s);
         let hit = rx.recv_timeout(Duration::from_secs(5)).unwrap();
-        assert_eq!((hit.sent.as_slice(), hit.prompts), (&b"RFB 003.008\n"[..], Some(Prompts::Vnc)));
-        assert_eq!(describe(&hit.sent, hit.prompts), "answered the vnc banner with 12 bytes: \"RFB 003.008\\n\"");
+        assert_eq!((hit.sent.as_slice(), hit.prompts, hit.challenge), (&b"RFB 003.008\n"[..], Some(Prompts::Vnc), None));
+        assert_eq!(describe_hit(&hit), "answered the vnc banner with 12 bytes: \"RFB 003.008\\n\"");
         assert_eq!(describe(b"", Some(Prompts::Vnc)), "sent nothing to the vnc banner");
+    }
+
+    /// Needs to bind 127.0.0.1 too.
+    #[test]
+    fn a_vnc_clients_password_answer_is_kept_with_its_challenge() {
+        // as a client of each version answers: its version, the type it picks (3.7 and 3.8),
+        // then the challenge DES-encrypted with its password (here any 16 bytes)
+        let run = |version: &[u8; 12]| {
+            let port = free_port();
+            let (tx, rx) = std::sync::mpsc::channel();
+            assert!(start(&[port], 64, &prompting(port, Prompts::Vnc), move |h| tx.send(h).is_ok(), Arc::new(AtomicBool::new(false)))
+                .is_empty());
+            let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+            s.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+            let mut greeting = [0u8; 12];
+            s.read_exact(&mut greeting).unwrap();
+            s.write_all(version).unwrap();
+            let mut challenge = [0u8; 16];
+            if version == b"RFB 003.003\n" {
+                let mut kind = [0u8; 4];
+                s.read_exact(&mut kind).unwrap();
+                assert_eq!(kind, [0, 0, 0, 2], "3.3: the server names VNC authentication");
+            } else {
+                let mut types = [0u8; 2];
+                s.read_exact(&mut types).unwrap();
+                assert_eq!(types, [1, 2]);
+                s.write_all(&[2]).unwrap();
+            }
+            s.read_exact(&mut challenge).unwrap();
+            s.write_all(&[0xab; 16]).unwrap();
+            let mut rest = [0u8; 8];
+            assert_eq!(s.read(&mut rest).unwrap_or(0), 0, "nothing after the answer: the connection just ends");
+            (challenge, rx.recv_timeout(Duration::from_secs(5)).unwrap())
+        };
+        for version in [b"RFB 003.003\n", b"RFB 003.008\n"] {
+            let (challenge, hit) = run(version);
+            assert_eq!(hit.challenge, Some(challenge), "the challenge it was sent is kept");
+            assert!(hit.sent.ends_with(&[0xab; 16]));
+            let hex: String = challenge.iter().map(|b| format!("{b:02x}")).collect();
+            let v = String::from_utf8_lossy(&version[..11]).into_owned();
+            assert_eq!(
+                describe_hit(&hit),
+                format!(
+                    "answered the vnc banner with \"{v}\" and a password: the answer {} to the challenge {hex} ({} bytes)",
+                    "ab".repeat(16),
+                    hit.sent.len()
+                )
+            );
+        }
+        let (a, _) = run(b"RFB 003.008\n");
+        let (b, _) = run(b"RFB 003.008\n");
+        assert_ne!(a, b, "a new challenge each time: the same one twice would give the honeypot away");
+    }
+
+    #[test]
+    fn oracle_and_dvr_openings_are_named() {
+        let name = |b: &[u8]| {
+            let d = describe(b, None);
+            let cut = d.match_indices(" (").find(|(i, _)| d[i + 2..].starts_with(|c: char| c.is_ascii_digit())).map_or(d.len(), |(i, _)| i);
+            d[..cut].to_string()
+        };
+        // a connect whose connect string doesn't fit comes as two packets in one read
+        let mut connect = vec![0, 74, 0, 0, 1, 0, 0, 0];
+        connect.resize(74, 0);
+        let text = b"(DESCRIPTION=(CONNECT_DATA=(SID=ORCL)(CID=(PROGRAM=x))))";
+        connect.extend([0, (10 + text.len()) as u8, 0, 0, 6, 0, 0, 0, 0, 0]);
+        connect.extend(text);
+        assert_eq!(name(&connect), "sent an Oracle TNS connect");
+        // seen on a honeypot node's 34567: a login, and a message with a session's answer
+        let dvr = |msg: u16, json: &[u8]| {
+            let mut b = vec![0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+            b.extend(msg.to_le_bytes());
+            b.extend((json.len() as u32).to_le_bytes());
+            b.extend(json);
+            b
+        };
+        let login = dvr(1000, br#"{"EncryptType":"MD5","LoginType":"DVRIP-Web","PassWord":"tlJwpbo6","UserName":"admin"}"#);
+        assert_eq!(name(&login), "sent a DVR login (DVRIP)");
+        assert!(
+            describe(&login, None).ends_with(
+                r#"bytes): "{\"EncryptType\":\"MD5\",\"LoginType\":\"DVRIP-Web\",\"PassWord\":\"tlJwpbo6\",\"UserName\":\"admin\"}""#
+            ),
+            "{}",
+            describe(&login, None)
+        );
+        assert_eq!(name(&dvr(1009, br#"{"Ret":100,"SessionID":"0x00000002"}"#)), "sent a DVR (DVRIP) message");
+        assert_eq!(name(b"\xff\xfd\x01\xff\xfb\x1f"), "sent Telnet option negotiation", "Telnet still");
     }
 
     /// Needs to bind 127.0.0.1 too.

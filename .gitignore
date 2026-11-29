@@ -1,13 +1,10 @@
 # macOS
 .DS_Store
 
-# Rust build output
-vpsfort/target/
-vpsfort-xmpp-bot/target/
-vpsfort-tg-bot/target/
-vpsfort-sim/target/
-vpsfort-botlib/target/
-vpsfort-push-bot/target/
+# Rust build output: the workspace's target/ at the root, and each crate's own target/ with
+# what its scripts make (bundle/, package/, sbom/) and the fuzz crates' builds
+/target/
+/*/target/
 
 # Secrets: never commit the cluster key
 vpsfort/deploy/cluster.key
@@ -18,13 +15,9 @@ vpsfort/deploy/cluster.key.*
 
 # vpsfort-tg-bot's real settings hold the bot token; only config.env.example belongs here
 vpsfort-tg-bot/deploy/config.env
-vpsfort-mail-bot/target/
 
 # vpsfort-mail-bot's real settings hold the SMTP password; only config.env.example belongs here
 vpsfort-mail-bot/deploy/config.env
-vpsfort-signal-bot/target/
-vpsfort-matrix-bot/target/
-vpsfort-web/target/
 
 # the Signal and Matrix bots' real settings name the accounts; only config.env.example belongs here
 vpsfort-signal-bot/deploy/config.env

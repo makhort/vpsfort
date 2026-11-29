@@ -29,6 +29,9 @@
 # (The same script in every crate.)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# cargo builds into the workspace's target/ at the repository's root (or $CARGO_TARGET_DIR);
+# what this script makes goes to this crate's own target/
+CARGO_OUT=$(cargo metadata --format-version 1 --no-deps | sed -E 's/.*"target_directory":"([^"]*)".*/\1/')
 
 TARGET=x86_64-unknown-linux-musl
 NAME=$(sed -n 's/^name = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
@@ -54,7 +57,7 @@ command -v python3 > /dev/null || { echo "python3 is needed (scripts/apk.py)" >&
 # Always asked: a binary built before the last commit (or edit) would go out under this
 # version. Nothing to do when ci.sh just built it.
 cargo build --release --quiet --target "$TARGET"
-BIN=target/$TARGET/release/$NAME
+BIN=$CARGO_OUT/$TARGET/release/$NAME
 [ -x "$BIN" ] || { echo "no $BIN" >&2; exit 1; }
 OUT=target/package
 STAGE=$OUT/stage
@@ -108,7 +111,7 @@ APK=$OUT/${NAME}-${VERSION}-r0.${APK_ARCH}.apk
 # strip (it would look for a cross strip). The rpm's architecture is named: cargo-generate-rpm
 # would call 32-bit ARM "armv7", which is not what rpm calls it.
 cargo deb --quiet --no-build --no-strip --target "$TARGET" --output "$DEB"
-cargo generate-rpm --target "$TARGET" --arch "$RPM_ARCH" --auto-req disabled --output "$RPM" > /dev/null
+cargo generate-rpm --target "$TARGET" --target-dir "$CARGO_OUT" --arch "$RPM_ARCH" --auto-req disabled --output "$RPM" > /dev/null
 [ -f "$DEB" ] && [ -f "$RPM" ] || { echo "the packages were not written" >&2; exit 1; }
 
 # What went in, from the packages themselves: with dpkg and rpm (Linux), else with ar and
@@ -136,7 +139,7 @@ rm -rf "$APKROOT"
 mkdir -p "$APKROOT"
 apk_table() { awk '/^\[package.metadata.apk\]/ { s = 1; next } /^\[/ { s = 0 } s' Cargo.toml; }
 apk_table | perl -ne 'print "$1\t$2\t$3\n" if /^\s*\["([^"]*)",\s*"([^"]*)",\s*"([^"]*)"\]/' | while IFS=$'\t' read -r src dest mode; do
-    src=${src/#target\/release\//target/$TARGET/release/}   # the deb table's name for the binary
+    src=${src/#target\/release\//$CARGO_OUT/$TARGET/release/}   # the deb table's name for the binary
     for f in $src; do   # a wildcard (stage/*.toml) names several files
         [ -f "$f" ] || { echo "apk: $f is missing (Cargo.toml's [package.metadata.apk] assets)" >&2; exit 1; }
         case $dest in */) d=$APKROOT/$dest${f##*/} ;; *) d=$APKROOT/$dest ;; esac

@@ -63,13 +63,20 @@ The supported combinations of bots and cluster peers are described in vpsfort's 
 
 You need Rust stable and the `x86_64-unknown-linux-musl` target (for ARM also `aarch64-unknown-linux-musl`,
 `armv7-unknown-linux-musleabihf`; `TARGET=<target> ./scripts/ci.sh` builds one). The bots and vpsfort-web also need the
-`llvm-tools` component. Each crate builds and tests on its own:
+`llvm-tools` component. The crates are one Cargo workspace (`Cargo.toml` here at the root):
+one `Cargo.lock` and one `target/`, so what they share is resolved, built and stored once;
+`cargo test --workspace` here tests them all. Each crate still builds and tests on its own:
 
 ```bash
 cd vpsfort            # or vpsfort-xmpp-bot, vpsfort-tg-bot, vpsfort-mail-bot, vpsfort-signal-bot, vpsfort-matrix-bot, vpsfort-push-bot, vpsfort-web
 ./scripts/ci.sh        # fmt, clippy -D warnings, tests, cargo audit, cargo deny, static musl build
 ./scripts/bundle.sh    # the release bundle (zip); ./scripts/package.sh: the .deb, .rpm and .apk (both take --target TRIPLE)
 ```
+
+cargo builds into the root's `target/`; a crate's scripts write what they make (`bundle/`,
+`package/`, the SBOM) to its own `target/`, where the workflows pick it up. `cargo audit` runs
+at the root, over the one lockfile, with the allow list in `.cargo/audit.toml`. The release
+and test profiles are the workspace's, in the root `Cargo.toml`.
 
 `package.sh` needs `cargo install cargo-deb cargo-generate-rpm --locked` once; they write the
 packages without dpkg or rpm, so the packages build on macOS too.
@@ -140,8 +147,8 @@ upgrade` then bring new versions, with the same post-install steps as a single p
 **The signing key's fingerprint is** `12A75B42C4ADD340896F5E7A2F64B712E37F3CEC`; compare it with
 the downloaded key's before the first `apt update`: `gpg --show-keys /etc/apt/keyrings/vpsfort.asc`.
 
-**Releases:** a version is a tag `<crate>-v<version>` (`vpsfort-v0.8.3`,
-`vpsfort-xmpp-bot-v0.7.3`, ...), with the version in that crate's `Cargo.toml`
+**Releases:** a version is a tag `<crate>-v<version>` (`vpsfort-v0.8.4`,
+`vpsfort-xmpp-bot-v0.7.4`, ...), with the version in that crate's `Cargo.toml`
 and the release notes as that version's `## <version>` section in the crate's `CHANGELOG.md`
 (`./scripts/bundle.sh --check-tag TAG` checks both). Pushing the tag runs that crate's workflow,
 which refuses a tag that doesn't match or has no notes, tests, builds and installs the bundles and packages as

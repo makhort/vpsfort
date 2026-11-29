@@ -1,0 +1,34 @@
+# The vpsfort crates as one workspace: one Cargo.lock and one target/ here at the repository's
+# root, so what they share (tokio, rustls, serde, rpgp, ...) is resolved, built and kept once.
+# Each crate still builds, tests and packages from its own directory (`cd vpsfort && cargo
+# build`, `scripts/ci.sh`); its scripts write their bundles and packages to its own target/
+# (bundle/, package/, sbom/), where the release workflows pick them up. The fuzz crates under
+# */fuzz stay workspaces of their own, with their own lockfiles.
+[workspace]
+resolver = "2"
+members = [
+    "vpsfort",
+    "vpsfort-web",
+    "vpsfort-sim",
+    "vpsfort-botlib",
+    "vpsfort-xmpp-bot",
+    "vpsfort-tg-bot",
+    "vpsfort-mail-bot",
+    "vpsfort-signal-bot",
+    "vpsfort-matrix-bot",
+    "vpsfort-push-bot",
+]
+
+# Profiles live here only: cargo ignores a member's own. The release builds are one static
+# binary each: link-time optimisation, one codegen unit, no symbols, no unwinding.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+# vpsfort's sample replays in tests/ scan a month of logs and vpsfort-web's end-to-end tests
+# hash a password with the real Argon2 parameters; keep them fast. The other crates'
+# tests get the same, so their dependencies are built once for all of them.
+[profile.test]
+opt-level = 2

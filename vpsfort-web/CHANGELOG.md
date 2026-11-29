@@ -3,6 +3,12 @@
 Each release's section is what its GitHub Release shows; the format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.7.3 - 2026-11-29
+
+The crates as one workspace.
+
+- Built in one Cargo workspace with the other vpsfort crates (one `Cargo.lock` and `target/` at the repository's root), so the dependencies they share are resolved and built once; nothing the console does changes.
+
 ## 0.7.2 - 2026-11-26
 
 Dependency updates.

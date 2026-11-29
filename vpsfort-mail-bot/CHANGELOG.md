@@ -3,6 +3,12 @@
 Each release's section is what its GitHub Release shows; the format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.5.6 - 2026-11-29
+
+The crates as one workspace.
+
+- Built in one Cargo workspace with the other vpsfort crates (one `Cargo.lock` and `target/` at the repository's root), so the dependencies they share are resolved and built once; nothing the bot does changes.
+
 ## 0.5.5 - 2026-11-26
 
 Dependency updates, url 2.5.9 for RUSTSEC-2026-0592.

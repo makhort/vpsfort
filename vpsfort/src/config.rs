@@ -339,8 +339,9 @@ pub struct PortsCfg {
     /// Honeypot ports that show a server's fixed prompts and read the reply to each, so
     /// clients that wait for the server (Telnet bots, FTP and mail scanners) hand over the
     /// login they try: `{ "2323/tcp" = "telnet", "21/tcp" = "ftp", "25/tcp" = "smtp" }`
-    /// (also `pop3`, `imap`, `ssh` and `vnc`: the identification line alone, which brings out
-    /// the client's, and `mysql`: a server's first packet, which brings out its login).
+    /// (also `pop3`, `imap`, `ssh`: the identification line alone, which brings out the
+    /// client's, `vnc`: the version line, then a password challenge whose answer is kept, and
+    /// `mysql`: a server's first packet, which brings out its login).
     /// Nothing the client sends changes what goes out, but for the first word the second
     /// line of POP3 and FTP goes by, and the tag IMAP's answer to `CAPABILITY` repeats. Off
     /// by default: for dedicated honeypot nodes.

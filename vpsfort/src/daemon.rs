@@ -2244,7 +2244,7 @@ pub fn run(cfg: Arc<Config>) -> Result<()> {
                 let ev = crate::event::Event::new(ts, hit.ip, crate::event::Signal::TripwireConnect).port(Some(hit.port)).detail(format!(
                     "connected to honeypot TCP/{}, {}",
                     hit.port,
-                    crate::honeypot::describe(&hit.sent, hit.prompts)
+                    crate::honeypot::describe_hit(&hit)
                 ));
                 if !caught_up {
                     if deferred_events.len() < 10_000 {

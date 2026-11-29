@@ -3,16 +3,16 @@ name: vpsfort-mail-bot
 # Two kinds of push run this:
 #   - a branch push that changes these paths: the tests, then the bundles and the .deb, .rpm and .apk
 #     packages as workflow artifacts
-#   - a push of this crate's version tag, e.g. vpsfort-mail-bot-v0.5.5 (the version must be
+#   - a push of this crate's version tag, e.g. vpsfort-mail-bot-v0.5.6 (the version must be
 #     Cargo.toml's): the same, then the release job attaches them to the GitHub Release
 #     of that tag. GitHub doesn't evaluate paths for tag pushes; other crates' tags don't match.
 on:
   push:
     branches: ["**"]
-    paths: ["vpsfort-mail-bot/**", "vpsfort-botlib/**", ".github/workflows/vpsfort-mail-bot.yml"]
+    paths: ["vpsfort-mail-bot/**", "Cargo.toml", "Cargo.lock", "vpsfort-botlib/**", ".github/workflows/vpsfort-mail-bot.yml"]
     tags: ["vpsfort-mail-bot-v[0-9]*"]
   pull_request:
-    paths: ["vpsfort-mail-bot/**", "vpsfort-botlib/**", ".github/workflows/vpsfort-mail-bot.yml"]
+    paths: ["vpsfort-mail-bot/**", "Cargo.toml", "Cargo.lock", "vpsfort-botlib/**", ".github/workflows/vpsfort-mail-bot.yml"]
 
 permissions:
   contents: read
@@ -60,7 +60,7 @@ jobs:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          workspaces: vpsfort-mail-bot
+          workspaces: ". -> target"   # the repository's workspace and its target/
           key: ${{ matrix.target }}
       - uses: taiki-e/install-action@a4d3f3f761dcd95cce1b72cb61cb6d1963438177 # v2
         if: matrix.native

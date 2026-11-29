@@ -1,6 +1,6 @@
 [package]
 name = "vpsfort-sim"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 description = "A simulated vpsfort cluster and its web console, from decision logs or a console export"
 license = "MIT"
@@ -19,7 +19,5 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "0.8"
 
-[profile.release]
-lto = true
-codegen-units = 1
-strip = true
+
+# The release and test profiles are the workspace's (../Cargo.toml).

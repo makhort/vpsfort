@@ -1,6 +1,6 @@
 [package]
 name = "vpsfort-mail-bot"
-version = "0.5.5"
+version = "0.5.6"
 edition = "2021"
 description = "Send-only mail bot delivering vpsfort's admin alerts, digests and reports, OpenPGP-encrypted"
 license = "MIT"
@@ -36,11 +36,7 @@ signal-hook = { version = "0.3", default-features = false }
 # the fake mail server in tests/fake_smtp.rs: a test CA and a TLS server
 rcgen = { version = "0.14", default-features = false, features = ["ring", "pem", "crypto"] }
 
-[profile.release]
-lto = true
-codegen-units = 1
-strip = true
-panic = "abort"
+# The release and test profiles are the workspace's (../Cargo.toml).
 
 # The distribution packages (scripts/package.sh builds them with cargo-deb and
 # cargo-generate-rpm; README, "Install from a package"). The deploy files come from
