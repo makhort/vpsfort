@@ -1,0 +1,40 @@
+Architectures: amd64 arm64 armhf
+Codename: stable
+Components: main
+Date: Mon, 30 Nov 2026 23:48:11 +0000
+Description: vpsfort, its bots and web console (static binaries)
+Label: vpsfort
+Origin: vpsfort
+Suite: stable
+MD5Sum:
+ 3b2ae99dd9d24d6d51579bb866cf1cfa              215 Release
+ dd14da7977b6fac78c7a73612c35eacd             9056 main/binary-amd64/Packages
+ 085ae53a5cda6a570b961e10e28023ee             3257 main/binary-amd64/Packages.gz
+ 0134ad51e1f8d17fbebc4378da7a76af             9054 main/binary-arm64/Packages
+ da7572f0e5a18d239c24188e8b8f57f4             3257 main/binary-arm64/Packages.gz
+ 127265e2711f6fe22c4cb23e212dfb41             9054 main/binary-armhf/Packages
+ 15d30eca49505d1415965fbc10a35d84             3252 main/binary-armhf/Packages.gz
+SHA1:
+ 781a4f9a5bbebde5746debac0e05797aefb1d36f              215 Release
+ aff0bc38a04b73418240ab368e88fbd24db3f422             9056 main/binary-amd64/Packages
+ 0b5ea2679886bae9501057a0309b960f79fe8080             3257 main/binary-amd64/Packages.gz
+ 305e875e83c680b1af8a2b75f43219c0402c894d             9054 main/binary-arm64/Packages
+ 646a37120f734d2b0ab2dc0ef2c82e5bfdf8416e             3257 main/binary-arm64/Packages.gz
+ b92b07599e4c1c10a56d59362bd8b627c0692cc6             9054 main/binary-armhf/Packages
+ 9ddc9f43bc002b01dd63e123a26a2b48caa5c0bb             3252 main/binary-armhf/Packages.gz
+SHA256:
+ f561f0143af82d1ceb72862a5898fa550c6c04362506d7a187ec0a5e65b01329              215 Release
+ a17f9d0773679051e135bb74abae2b6cba79dad8ad846b9ab0e77b22177d2de2             9056 main/binary-amd64/Packages
+ a2641377b3b5d26e0041cf79d96ccda7abe2f951a98ac663b08712a8891ee5a6             3257 main/binary-amd64/Packages.gz
+ c4a9960dc9be73c939fdcde72e633ceca5a1562871d89ecee6cd7c4f7f04c914             9054 main/binary-arm64/Packages
+ db7154e49e426d25bddb1560397ee4a38a4a78b34b32cdac363f6c86e0a19419             3257 main/binary-arm64/Packages.gz
+ 1dd716b8ac88d1df52e7294f5ffe081e3da2651cc4e97921e8676a0332e5d129             9054 main/binary-armhf/Packages
+ d520928944d73fc0f382093791c2db41c100a391f0d4429222aa13a43fab8c8f             3252 main/binary-armhf/Packages.gz
+SHA512:
+ 189caced1eba48d31ff1b795ca7ef535f4b63694aa5aee58014fbd517485f72e1929395db10b34797a1a5de225a0e4e0ff98c74b30031d80636101e3de42c0b9              215 Release
+ 41ae2f0c837cfc39683a0fade8a912b368468f2993eaa3bd041fb24e981db29a7000aba9218c014d0515e316ffc006a616ab9f56ba8fbb678be619ba63d5296c             9056 main/binary-amd64/Packages
+ 3822ac70e92f9de2e77c34ebe5b4cb05c695e54c62f1a0274d3fb5fa59c68e4efdd7dc4854874b625874f3d2958e4179af7ec1610914379301e11b38c8bfe033             3257 main/binary-amd64/Packages.gz
+ 9ca9b8ea6391c54cfd8921460e281915793ab25bb8f3e45ec89084d38357edf41447edfea314dc93fe6564c17588c123f9191180951c033dbcd203d30d8d7c2e             9054 main/binary-arm64/Packages
+ 2fc35a866d4dbaf145d5849dd610c959423c6b473dc693977ab9a4a499886f2b5b11b89518edbae5eb458ccddff728979e2be6196c26f6d94a7031adea563801             3257 main/binary-arm64/Packages.gz
+ 4707e35161c214dfd2f595b22afba6920580dc6fdc71424aba733f459a8b2a44f2c6c7aab7c318d6fb02662200c70233d50c779ac48ee2d62422513c22d0be28             9054 main/binary-armhf/Packages
+ 9e8a074b19ad79c0a391c63d42ca449c0a714ce25e52ccf94527228a63cebeb64c646bc619826f87ba806eb67f90e7e4b3ce4768c0643c74c8d938550be3f71c             3252 main/binary-armhf/Packages.gz

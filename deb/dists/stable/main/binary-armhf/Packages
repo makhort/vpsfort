@@ -1,0 +1,189 @@
+Package: vpsfort-mail-bot
+Architecture: armhf
+Version: 0.5.6-1
+Priority: optional
+Section: admin
+Maintainer: makhort <makhort@users.noreply.github.com>
+Installed-Size: 5741
+Depends: ca-certificates, systemd
+Filename: pool/main/vpsfort-mail-bot_0.5.6-1_armhf.deb
+Size: 1932096
+MD5sum: d9e7e78fbff932bee460b620715cc861
+SHA1: c4c48a97134a9eb8a46cf4b8ce8f3f8f6fb1e788
+SHA256: 6827f97024ba5596a0e4e50c2f1f8acd196c7933bfef103cc43fc5a1d9816be8
+SHA512: ca669396f978295df815a8e3aaab0a77f82e46eeb19684ed1cb4bfe06fed15d8fcb5e179871c5559f1a8ed1f9b91924d682050f0dbbca6f30841a752227344c3
+Homepage: https://github.com/makhort/vpsfort
+Description: Send-only mail bot delivering vpsfort's admin alerts, digests and reports,
+ OpenPGP-encrypted
+ vpsfort-mail-bot mails vpsfort's admin alerts, digests and abuse reports, each
+ OpenPGP-encrypted as a whole (subject included) to the recipients' keys,
+ through your SMTP server. It installs to /opt/vpsfort-mail-bot as its own
+ system user, with config.env from the template; nothing is started until it is
+ filled in.
+
+Package: vpsfort-matrix-bot
+Architecture: armhf
+Version: 0.3.6-1
+Priority: optional
+Section: admin
+Maintainer: makhort <makhort@users.noreply.github.com>
+Installed-Size: 5657
+Depends: ca-certificates, systemd
+Filename: pool/main/vpsfort-matrix-bot_0.3.6-1_armhf.deb
+Size: 1963576
+MD5sum: f9be5ebc1c3888532d9e642ce36191f0
+SHA1: b73f3c2dcbfba78c3faa99bbe91855c6806d9fc2
+SHA256: ae788705920b749fb7b5a2c73f9a1c5a2a6fff96ab48d4fc1568408865cc4c6d
+SHA512: bd9f9b906017802bf05688c3b45c1771e818011493c31cec3bb0b1af751a67ba58b0418ff04312ea07eb7c5d949ad89a565a34aadff77c15133d37cd5b4134e7
+Homepage: https://github.com/makhort/vpsfort
+Description: Matrix bot delivering vpsfort's admin alerts, digests and reports, end-to-end
+ encrypted (Olm/Megolm), else as OpenPGP files
+ vpsfort-matrix-bot sends vpsfort's admin alerts, digests and abuse reports to
+ the admin's Matrix account, end-to-end encrypted (Olm/Megolm) to the devices
+ the admin verified; else as OpenPGP-encrypted files. It installs to
+ /opt/vpsfort-matrix-bot as its own system user, with config.env from the
+ template; nothing is started until it is filled in.
+
+Package: vpsfort-push-bot
+Architecture: armhf
+Version: 0.2.5-1
+Priority: optional
+Section: admin
+Maintainer: makhort <makhort@users.noreply.github.com>
+Installed-Size: 5023
+Depends: ca-certificates, systemd
+Filename: pool/main/vpsfort-push-bot_0.2.5-1_armhf.deb
+Size: 1756892
+MD5sum: c7f454ac41797da1a5a6466f9657cc42
+SHA1: f6c7bf1ee156801163df9fe6a86053c64d9d711e
+SHA256: fabca7862e7d8a40caafb5e25d510b9fbf022d0ea490dcad75060de381c17ac3
+SHA512: 343ef8a35a67592a9bd82a335b08bd0c78e8b855fa50a718ba9b6a12582772a3374c2a38c7f60e6fc7b0d45257b226fdc241283daded32782a1bfaf3886be0a0
+Homepage: https://github.com/makhort/vpsfort
+Description: Push bot delivering vpsfort's admin alerts, digests and reports to ntfy, Gotify
+ or a webhook
+ vpsfort-push-bot sends vpsfort's admin alerts, digests and abuse reports to a
+ push service you run or trust (ntfy, Gotify) or any webhook: account names
+ become pseudonyms, servers appear by node id, and files go out
+ OpenPGP-encrypted to the admin's key. It installs to /opt/vpsfort-push-bot as
+ its own system user, with config.env from the template; nothing is started
+ until it is filled in.
+
+Package: vpsfort-signal-bot
+Architecture: armhf
+Version: 0.3.5-1
+Priority: optional
+Section: admin
+Maintainer: makhort <makhort@users.noreply.github.com>
+Installed-Size: 3664
+Depends: systemd
+Filename: pool/main/vpsfort-signal-bot_0.3.5-1_armhf.deb
+Size: 1268332
+MD5sum: eec7747f94add7b23c5a8af4e931c7c2
+SHA1: eaa6146c0cd50038a9b7d8dad93fc9c0e02dd890
+SHA256: c91bd05b2ce54bd8d80de0af4ff6d588922418286e76b900630d346d8d2556fa
+SHA512: 6124c441ec28ee74b62b0e4039d08ba2f0d8d3de2932989534a56e79103a364a5c173c9525566e4ea13159c881674ee5b5aac3dea29e7c7fb26ae3c85ab3b95d
+Homepage: https://github.com/makhort/vpsfort
+Description: Signal bot delivering vpsfort's admin alerts, digests and reports through
+ signal-cli, else as OpenPGP files
+ vpsfort-signal-bot sends vpsfort's admin alerts, digests and abuse reports over
+ Signal through signal-cli (installed separately), as long as the safety number
+ with the admin is the pinned one; else as OpenPGP-encrypted files. It installs
+ to /opt/vpsfort-signal-bot as its own system user, with config.env from the
+ template; nothing is started until it is filled in.
+
+Package: vpsfort-tg-bot
+Architecture: armhf
+Version: 0.5.5-1
+Priority: optional
+Section: admin
+Maintainer: makhort <makhort@users.noreply.github.com>
+Installed-Size: 5203
+Depends: ca-certificates, systemd
+Filename: pool/main/vpsfort-tg-bot_0.5.5-1_armhf.deb
+Size: 1822076
+MD5sum: e5690d624292789c839fd9de6b1f52a6
+SHA1: 9cdf6c2ae6db4c7dc9e02ca2e06abb14568e03cc
+SHA256: fcdff505ab89ad9f5b5ef6e3bdf9babc5d7019f27c0d81629b2b70d5d5cbfdfe
+SHA512: 0b0e0df722c73220e7962d7b21727db5b385df736f453f5b1e4663b0221e8931530335889bb402767b92ef796561886296103a9901dbc4b24d29723b7fcad790
+Homepage: https://github.com/makhort/vpsfort
+Description: Telegram bot delivering vpsfort's admin alerts, digests and reports
+ vpsfort-tg-bot sends vpsfort's admin alerts, digests and abuse reports to the
+ admin's Telegram chat: account names become pseudonyms, servers appear by node
+ id, and files go out OpenPGP-encrypted to the admin's key. It installs to
+ /opt/vpsfort-tg-bot as its own system user, with config.env from the template;
+ nothing is started until it is filled in.
+
+Package: vpsfort-web
+Architecture: armhf
+Version: 0.7.4-1
+Priority: optional
+Section: admin
+Maintainer: makhort <makhort@users.noreply.github.com>
+Installed-Size: 3424
+Depends: systemd
+Filename: pool/main/vpsfort-web_0.7.4-1_armhf.deb
+Size: 1296464
+MD5sum: cba9c07c7aa048c6c37072c2ea7924d1
+SHA1: 9d2d2da15dce64e7f5f537cef613f344009b674d
+SHA256: 3b704ffa748c861485c7ab387f0c918685cccb568f7d6e06fad6c4da9a9c3870
+SHA512: ba75b90fbe5375690f1d187c71dcc27e3140ac1dfd65b649568342df3fe9c7bab2f1c00503b0ef9ef342698ea2c7d1b3045f87632404d70ec34beb51aca4d6af
+Homepage: https://github.com/makhort/vpsfort
+Description: Read-only web console for a vpsfort cluster: every node's bans, alerts and
+ health on one HTTPS page, for one admin
+ vpsfort-web shows a vpsfort cluster to its admins over HTTPS, read only: every
+ node's bans, alerts, offenders, health and abuse reports. An agent on each node
+ hands its vpsfort's data (through vpsfort's read-only console socket) to the
+ console, sealed with a web key of its own. It installs to /opt/vpsfort-web with
+ config.env from the template; nothing is started until the settings, the web
+ key, the password and the one-time codes are in place.
+
+Package: vpsfort-xmpp-bot
+Architecture: armhf
+Version: 0.7.5-1
+Priority: optional
+Section: admin
+Maintainer: makhort <makhort@users.noreply.github.com>
+Installed-Size: 9277
+Depends: ca-certificates, systemd
+Filename: pool/main/vpsfort-xmpp-bot_0.7.5-1_armhf.deb
+Size: 2961044
+MD5sum: 40b9503621759d747c11e0695b218d05
+SHA1: d05ea402a161c6ee53a68fd9e51a68643d0288db
+SHA256: d6064b968f242631af10b47227a71491f3331ecef2f5048ef10d0b7922780067
+SHA512: c3c6630d647ff766f4e232be568ea1034008d806c67f6f918336e958b4e58be4a8121939498d211ad6b60b6f2fe6a7939c5fe9cc59f54b553c9503a32a6688f7
+Homepage: https://github.com/makhort/vpsfort
+Description: XMPP bot for vpsfort: an admin bot exposing curated ejabberdctl commands, or a
+ client bot sending vpsfort's admin messages OMEMO-encrypted, else as OpenPGP
+ files
+ vpsfort-xmpp-bot carries vpsfort's admin alerts, digests and abuse reports over
+ XMPP, OMEMO-encrypted. On the XMPP server (admin mode, as the user ejabberd) it
+ also answers curated ejabberdctl commands in chat; anywhere else
+ (BOT_MODE=client, its own user) it only sends, with OpenPGP-encrypted files as
+ the fallback. It installs to /opt/vpsfort-xmpp-bot with config.env from the
+ template of the mode for this host; nothing is started until it is filled in.
+
+Package: vpsfort
+Architecture: armhf
+Version: 0.8.5-1
+Priority: optional
+Section: admin
+Maintainer: makhort <makhort@users.noreply.github.com>
+Installed-Size: 9673
+Depends: systemd
+Recommends: logrotate, curl
+Filename: pool/main/vpsfort_0.8.5-1_armhf.deb
+Size: 3184804
+MD5sum: 551b8fe31f9710785fc2cbb19135e0cd
+SHA1: 537f3b2be752352b81e498fe84fc436a9456076e
+SHA256: 257825c287aedd4bb96630d75bf81f11c7504af24d6fd75dfdf6256fd7a8ab1e
+SHA512: f3b10cfd0d3d4c04837e76b588476fe75ae55ae0c69801e0db604a0681005b57b7b2ba59d6d13f13cd7892ea11f6febf7c1611c8c52e131f991c5f4030c920f1
+Homepage: https://github.com/makhort/vpsfort
+Description: Near-realtime behaviour-based protection for SSH, ejabberd and UFW logs
+ vpsfort follows the systemd journal (sshd, ejabberd, the kernel's firewall log,
+ Nextcloud, common services), scores every remote address by what it does, and
+ bans attackers in nftables, firewalld, ufw, iptables or ipset within seconds.
+ Nodes share bans over an encrypted cluster link; optional bots and a web
+ console carry its alerts, digests and abuse reports. The config template goes
+ to /etc/vpsfort/vpsfort.toml on a new host; nothing is started until it is
+ edited.
+
