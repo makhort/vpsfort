@@ -62,7 +62,8 @@ pub struct PatternCfg {
     #[serde(skip)]
     pub extra_files: Vec<PathBuf>,
     /// Must have a group `ip` (the client address); `user` (the account) is optional, and so
-    /// is `show`: the part of the match kept as evidence (without it, the whole match).
+    /// are `show`: the part of the match kept as evidence (without it, the whole match), and
+    /// `port`: the local port the line names, which the event and its evidence carry.
     pub regex: String,
     #[serde(default = "default_kind")]
     pub kind: PatternKind,
@@ -189,6 +190,8 @@ impl PatternCfg {
 pub struct Found {
     pub ip: std::net::IpAddr,
     pub user: Option<String>,
+    /// The local port, from group `port` (a decoy site's log in the `host:port` layout).
+    pub port: Option<u16>,
     /// The matched text (group `show` of it, if the pattern has one), cut to `EVIDENCE_LEN`,
     /// with the account (group `user`) left out: it is evidence, which abuse reports for
     /// other networks quote.
@@ -216,8 +219,14 @@ impl Compiled {
             }
             (all, _) => all.map_or("", |m| m.as_str()).to_string(),
         };
+        // which of a server's ports the line came in on, at the head of the evidence
+        let port = caps.name("port").and_then(|m| m.as_str().parse::<u16>().ok());
+        let text = match port {
+            Some(p) => format!("port {p} {text}"),
+            None => text,
+        };
         let text = crate::event::clean(&text, EVIDENCE_LEN);
-        Some(ip.map(|ip| Found { ip, user: user.map(|u| u.as_str().to_string()), text }))
+        Some(ip.map(|ip| Found { ip, user: user.map(|u| u.as_str().to_string()), port, text }))
     }
 }
 
@@ -254,7 +263,7 @@ impl Patterns {
                     let account = f.user.as_ref().map(|u| format!("{}:{u}", c.name));
                     out.push(
                         Event::new(rec.ts, f.ip, c.signal())
-                            .port(c.port)
+                            .port(f.port.or(c.port))
                             .points(points)
                             .account(account.as_deref())
                             .detail(format!("{}: {}", c.name, f.text)),

@@ -3,6 +3,12 @@
 Each release's section is what its GitHub Release shows; the format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.7.4 - 2026-12-01
+
+The decoy site's port.
+
+- A decoy site's row says which port the request came in on, where the node's log has it (`on port 8000, "\x00\x00\x00 c..."`), and still names a TLS client hello or another protocol's opening after it.
+
 ## 0.7.3 - 2026-11-29
 
 The crates as one workspace.

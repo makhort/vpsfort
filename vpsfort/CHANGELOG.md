@@ -3,6 +3,13 @@
 Each release's section is what its GitHub Release shows; the format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.8.5 - 2026-12-01
+
+The VNC password answer kept whole, and the decoy site's port.
+
+- A VNC client's password answer comes through whole: the evidence line (an event's detail, cut at 160 characters) lost the challenge after its first 8 hex digits, so no password could be tried against it. It now reads `answered the vnc banner with RFB 003.003: challenge <32 hex digits> answer <32 hex digits>`, which fits after any port.
+- A decoy site's evidence can say which port a request came in on: the `decoy_request` rule reads the address and port in front of the line (Apache's `vhost_combined` layout), and the README's nginx and Apache examples log it so (`log_format decoy`), so a binary request to the site reads `decoy_request: port 8000 "\x00\x00\x00 c..."` and the service it was meant for can be told. The event carries the port too. `combined` logs work as before. A `[[patterns]]` regex may name a `port` group the same way.
+
 ## 0.8.4 - 2026-11-29
 
 What a second week on a honeypot node showed, and the crates as one workspace.

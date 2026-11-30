@@ -706,17 +706,14 @@ fn http_request(sent: &[u8]) -> Option<HttpRequest<'_>> {
 
 /// A hit as its evidence reads: [`describe`], and for a VNC client that answered the password
 /// challenge, the challenge and the answer in hex, for a password list to be tried against.
+/// An event's detail is cut at 160 characters, so this one stays short enough for both to
+/// come through whole after "connected to honeypot TCP/65535, ".
 pub fn describe_hit(hit: &Hit) -> String {
     let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
     if let (Some(Prompts::Vnc), Some(challenge)) = (hit.prompts, hit.challenge) {
         if let (Some(version), Some(at)) = (hit.sent.get(..11), hit.sent.len().checked_sub(16)) {
-            return format!(
-                "answered the vnc banner with \"{}\" and a password: the answer {} to the challenge {} ({} bytes)",
-                ascii(version, SHOWN_FIELD),
-                hex(&hit.sent[at..]),
-                hex(&challenge),
-                hit.sent.len()
-            );
+            let (challenge, answer) = (hex(&challenge), hex(&hit.sent[at..]));
+            return format!("answered the vnc banner with {}: challenge {challenge} answer {answer}", ascii(version, SHOWN_FIELD));
         }
     }
     describe(&hit.sent, hit.prompts)
@@ -1744,14 +1741,11 @@ mod tests {
             assert!(hit.sent.ends_with(&[0xab; 16]));
             let hex: String = challenge.iter().map(|b| format!("{b:02x}")).collect();
             let v = String::from_utf8_lossy(&version[..11]).into_owned();
-            assert_eq!(
-                describe_hit(&hit),
-                format!(
-                    "answered the vnc banner with \"{v}\" and a password: the answer {} to the challenge {hex} ({} bytes)",
-                    "ab".repeat(16),
-                    hit.sent.len()
-                )
-            );
+            assert_eq!(describe_hit(&hit), format!("answered the vnc banner with {v}: challenge {hex} answer {}", "ab".repeat(16)));
+            // an event keeps 160 characters of its detail: both values must come through whole
+            let ev = crate::event::Event::new(0, "192.0.2.1".parse().unwrap(), crate::event::Signal::TripwireConnect)
+                .detail(format!("connected to honeypot TCP/65535, {}", describe_hit(&hit)));
+            assert!(ev.detail.ends_with(&format!("{hex} answer {}", "ab".repeat(16))), "{}", ev.detail);
         }
         let (a, _) = run(b"RFB 003.008\n");
         let (b, _) = run(b"RFB 003.008\n");

@@ -330,6 +330,9 @@ test("honeypot hits: listed by two bans, at their own time, and named on a web p
   assert.match(sent('"\\x00\\x0e8^\\x8b" 400 150 "-" "-"'), /^sent an OpenVPN client reset: /);
   assert.equal(sent('"GET / HTTP/1.1" 404 118 "-" "x"'), '"GET / HTTP/1.1" 404 118 "-" "x"');
   assert.equal(sent('"\\x01\\x02" 400 150 "-" "-"'), '"\\x01\\x02" 400 150 "-" "-"', "bytes it doesn't know stay as they are");
+  // with the port in the log (the README's decoy format): said first, the bytes still named
+  assert.equal(sent('port 443 "\\x16\\x03\\x01\\x00\\xEE\\x01" 400 157 "-" "-"'), 'on port 443, sent a TLS client hello: "\\x16\\x03\\x01\\x00\\xEE\\x01" 400 157 "-" "-"');
+  assert.equal(sent('port 8000 "GET / HTTP/1.1" 404 118 "-" "x"'), 'on port 8000, "GET / HTTP/1.1" 404 118 "-" "x"');
 });
 
 test("a ban's place and network, from its message", () => {

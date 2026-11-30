@@ -514,9 +514,14 @@ const WEB_PORT_BYTES = [
   [/^"\\x00\\x0e8/i, "an OpenVPN client reset"],
 ];
 
-function decoySent(request) {
+// A decoy site's line, the bytes named; with the port in front where the site's log has it
+// (`port 8000 "..."`, the README's log format), said first.
+function decoySent(line) {
+  const at = /^port (\d+) ([\s\S]*)$/.exec(line);
+  const request = at ? at[2] : line;
   const named = WEB_PORT_BYTES.find(([bytes]) => bytes.test(request));
-  return named ? `sent ${named[1]}: ${request}` : request;
+  const text = named ? `sent ${named[1]}: ${request}` : request;
+  return at ? `on port ${at[1]}, ${text}` : text;
 }
 
 // The service types the Honeypots tab filters by: the ports of the honeypot node template

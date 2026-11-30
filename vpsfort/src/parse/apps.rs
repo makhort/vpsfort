@@ -1052,14 +1052,16 @@ pub const APPS: &[App] = &[
             prefer_journal: false,
             rules: &[
                 // the common and combined formats (nginx, Apache, lighttpd): the address is
-                // the line's first field; the whole line is the evidence
+                // the line's first field; the request and user agent are the evidence. With
+                // `host:port` in front (Apache's vhost_combined, the README's nginx format),
+                // the port the request came in on is kept too
                 rule(
                     "decoy_request",
                     Probe,
                     100.0,
                     None,
                     // access_start!() up to the request's opening quote, which the evidence keeps
-                    concat!(r"^(?:\S+:\d+ )?(?P<ip>", ip!(), r") \S+ .*?\[\d\d/\w{3}/\d{4}:[^\]]+\] ", r#"(?P<show>".*)$"#),
+                    concat!(r"^(?:\S+:(?P<port>\d{1,5}) )?(?P<ip>", ip!(), r") \S+ .*?\[\d\d/\w{3}/\d{4}:[^\]]+\] ", r#"(?P<show>".*)$"#),
                 ),
                 // Caddy's JSON: the request object starts with remote_ip, which Caddy writes
                 rule(
@@ -1393,6 +1395,15 @@ mod tests {
         check("decoy", lighttpd, (P, "203.0.113.5", "decoy_request"));
         let vhost = r#"203.0.113.6:80 203.0.113.5 - - [07/Nov/2026:10:00:00 +0000] "GET /cgi-bin/luci HTTP/1.0" 404 196"#;
         check("decoy", vhost, (P, "203.0.113.5", "decoy_request"));
+        // the port the request came in on, in the `host:port` layout (Apache's vhost_combined,
+        // the README's nginx format): on the event and at the head of the evidence
+        let e = hit("decoy", vhost).unwrap();
+        assert_eq!((e.port, e.detail.as_str()), (Some(80), r#"decoy_request: port 80 "GET /cgi-bin/luci HTTP/1.0" 404 196"#));
+        let probe = r#"203.0.113.6:8000 203.0.113.5 - - [30/Nov/2026:23:08:03 +0300] "\x00\x00\x00 c\x00\x00\x00\x00" 400 150 "-" "-""#;
+        let e = hit("decoy", probe).unwrap();
+        assert_eq!(e.port, Some(8000));
+        assert!(e.detail.starts_with(r#"decoy_request: port 8000 "\x00\x00\x00 c"#), "{}", e.detail);
+        assert_eq!(hit("decoy", nginx).unwrap().port, None, "the combined format names no port");
         // TLS sent to the plain port, and a request with no method at all, are requests too
         let tls = r#"203.0.113.5 - - [07/Nov/2026:10:00:00 +0000] "\x16\x03\x01\x00\xA5\x01\x00\x00\xA1\x03\x03" 400 157 "-" "-""#;
         check("decoy", tls, (P, "203.0.113.5", "decoy_request"));

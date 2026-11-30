@@ -3,6 +3,12 @@
 Each release's section is what its GitHub Release shows; the format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.3.6 - 2026-12-01
+
+sha2 0.11.3.
+
+- sha2 0.11.3: 0.11.2, which the bot had, was yanked from crates.io (cargo audit, and so the CI's audit step, refuses a yanked crate).
+
 ## 0.3.5 - 2026-11-29
 
 curve25519-dalek 5.1.0, and the crates as one workspace.
